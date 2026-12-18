@@ -2,6 +2,7 @@ import dataclasses
 import io
 import json
 import os
+import re
 import sys
 import time
 from pathlib import PosixPath
@@ -360,6 +361,26 @@ def _show_deployment(c: Connection, tool_name: str, deploy_id: str) -> None:
     )
 
 
+def _clean_all_builds(c: Connection, tool_name: str) -> None:
+    raw_build_output = c.sudo(
+        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / tool_name}' toolforge build list --json",
+        hide="stdout",
+    ).stdout.strip()
+    build_ids = {build["build_id"] for build in json.loads(raw_build_output).get("builds", [])}
+
+    c.sudo(
+        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / tool_name}' toolforge build delete -y {' '.join(build_ids)}",
+        hide="stdout",
+    )
+
+
+def _clean_all_images(c: Connection, tool_name: str) -> None:
+    c.sudo(
+        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / tool_name}' toolforge build clean -y",
+        hide="stdout",
+    )
+
+
 def _generate_workflow(tool_name: str):
     # We do this to avoid `yaml` as a dep, it's simple enough
     def _job(name: str, task: str, needs: list[str], argument: str | None = None, condition: str | None = None) -> str:
@@ -511,22 +532,10 @@ def purge_tool_account(_ctx):
 
     # Remove builds from builds-api
     print(f"Removing builds for {TARGET_USER}")
-    raw_build_output = c.sudo(
-        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / TARGET_USER}' toolforge build list --json",
-        hide="stdout",
-    ).stdout.strip()
+    _clean_all_builds(c, TARGET_USER)
 
-    for build in json.loads(raw_build_output).get("builds", []):
-        c.sudo(
-            f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / TARGET_USER}' toolforge build delete -y {build['build_id']}",
-            hide="stdout",
-        )
-
-    # Remove images from harbor
-    c.sudo(
-        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / TARGET_USER}' toolforge build clean -y",
-        hide="stdout",
-    )
+    print(f"Removing images for {TARGET_USER}")
+    _clean_all_images(c, TARGET_USER)
 
     # Remove deployments
     print(f"Removing deployments for {TARGET_USER}")
@@ -571,6 +580,62 @@ def deploy(ctx):
 def clean_deploy(ctx):
     purge_tool_account(ctx)
     deploy(ctx)
+
+
+@task()
+def fix_build_quota(ctx):
+    for tool_name in _get_target_tools():
+        if TARGET_USER is None or tool_name == TARGET_USER:
+            c = _get_connection_for_tool(tool_name)
+            raw_deployment_output = c.sudo(
+                f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / tool_name}' toolforge components deployment show --json",
+                hide="stdout",
+            ).stdout.strip()
+            deployment = json.loads(raw_deployment_output)
+
+            if deployment["status"] != "failed":
+                print(f'[{tool_name}] Latest deployment did not fail ({deployment["status"]})')
+                continue
+
+            have_quota_failure = any(
+                re.search(
+                    r"^\[step-export] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+Z "
+                    r"ERROR: failed to export: "
+                    r"failed to write image to the following tags: \[(?P<image>\S+): .*?DENIED: "
+                    r"adding (?P<requested>[0-9.]+ \S+) of storage resource, "
+                    r"which when updated to current usage of (?P<usage>[0-9.]+ \S+) "
+                    r"will exceed the configured upper limit of (?P<limit>[0-9.]+ \S+)\.",
+                    c.sudo(
+                        f"XDG_CONFIG_HOME='{TOOL_BASE_DIR / tool_name}' toolforge build logs {build['build_id']}",
+                        hide="both",
+                    ).stdout,
+                    re.MULTILINE,
+                )
+                for build in deployment.get("builds", {}).values()
+                if build["build_status"] == "failed"
+            )
+            if not have_quota_failure:
+                print(f"[{tool_name}] No quota issue detected")
+                continue
+
+            print(f"[{tool_name}] Found quota issue in build failures")
+
+            print(" ... removing all builds")
+            _clean_all_builds(c, tool_name)
+
+            print(" ... removing all images")
+            _clean_all_images(c, tool_name)
+
+            print(" ... executing new deployment")
+            if deploy_token := _get_deployment_token(c, tool_name):
+                deploy_id, deploy_success = _execute_deployment(tool_name, deploy_token, False, False)
+                if not deploy_success:
+                    print(f" ... deployment failed ({deploy_id})")
+                    if TARGET_USER:
+                        # If we are executing for a single tool, the exit with a failure code
+                        if deploy_id is not None:
+                            _show_deployment(c, tool_name, deploy_id)
+                        sys.exit(1)
 
 
 @task()
