@@ -12,11 +12,20 @@ import requests
 import yaml
 from fabric import Config, Connection, task
 from jinja2 import Environment, StrictUndefined
+from requests.adapters import HTTPAdapter
 from requests.exceptions import HTTPError
+from urllib3.util import Retry
 
 TARGET_USER = os.environ.get("TARGET_USER")
 TOOL_BASE_DIR = PosixPath("/data/project")
 EMIT_LOG_MESSAGES = os.environ.get("EMIT_LOG_MESSAGES", "true") == "true"
+
+session = requests.Session()
+session.headers.update({"User-Agent": "cluebotng/component-configs"})
+session.mount(
+    "https://",
+    HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[502, 503, 504])),
+)
 
 
 @dataclasses.dataclass
@@ -308,7 +317,7 @@ def _dologmsg(tool_name: str, message: str):
 
 
 def _start_deployment(tool_name: str, deploy_token: str, force_run: bool, force_build: bool) -> str | None:
-    r = requests.post(
+    r = session.post(
         f"https://api.svc.toolforge.org/components/v1/tool/{tool_name}/deployment",
         params={
             "token": deploy_token,
@@ -325,7 +334,7 @@ def _start_deployment(tool_name: str, deploy_token: str, force_run: bool, force_
 
 
 def _get_deployment_status(tool_name: str, deploy_id: str, deploy_token: str) -> str:
-    r = requests.get(
+    r = session.get(
         f"https://api.svc.toolforge.org/components/v1/tool/{tool_name}/deployment/{deploy_id}",
         params={"token": deploy_token},
     )
