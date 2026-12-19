@@ -37,11 +37,23 @@ jobs:
       task: execute-deployment
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
+  update-static-files:
+    needs:
+    - update-network-policies
+    - update-component-config
+    - execute-deployment
+    uses: ./.github/workflows/execute-fabric.yml
+    with:
+      tool: cluebotng-monitoring
+      task: update-static-files
+    secrets:
+      ssh_key: ${{ secrets.CI_SSH_KEY }}
   dologmsg-success:
     needs:
     - update-network-policies
     - update-component-config
     - execute-deployment
+    - update-static-files
     uses: ./.github/workflows/execute-fabric.yml
     with:
       tool: cluebotng-monitoring
@@ -54,6 +66,7 @@ jobs:
     - update-network-policies
     - update-component-config
     - execute-deployment
+    - update-static-files
     if: ${{ failure() }}
     uses: ./.github/workflows/execute-fabric.yml
     with:
