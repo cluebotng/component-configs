@@ -6,7 +6,7 @@ jobs:
   update-network-policies:
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      user: 'cluebotng-monitoring'
+      tool: 'cluebotng-monitoring'
       task: update-network-policies
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
@@ -14,7 +14,7 @@ jobs:
     needs: [update-network-policies]
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      user: 'cluebotng-monitoring'
+      tool: 'cluebotng-monitoring'
       task: update-component-config
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
@@ -22,7 +22,7 @@ jobs:
     needs: [update-network-policies, update-component-config]
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      user: 'cluebotng-monitoring'
+      tool: 'cluebotng-monitoring'
       task: execute-deployment
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
@@ -30,7 +30,7 @@ jobs:
     needs: [update-network-policies, update-component-config, execute-deployment]
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      user: 'cluebotng-monitoring'
+      tool: 'cluebotng-monitoring'
       task: dologmsg
       argument: "--message='Deployment completed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'"
     secrets:
@@ -40,7 +40,7 @@ jobs:
     if: ${{ failure() }}
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      user: 'cluebotng-monitoring'
+      tool: 'cluebotng-monitoring'
       task: dologmsg
       argument: "--message='Deployment failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'"
     secrets:
