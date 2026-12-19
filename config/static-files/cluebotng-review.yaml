@@ -6,10 +6,3 @@
   target: scripts/reviewer-manage
   mode: 750
   replace: {COMPONENT_NAME: cluebotng-reviewer}
-
-# Old paths
-- target: reviewer-manage
-  remove: true
-
-- target: trove-mysql
-  remove: true
