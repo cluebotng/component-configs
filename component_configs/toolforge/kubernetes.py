@@ -6,6 +6,8 @@ import yaml
 from component_configs.kubernetes import NetworkPolicy
 from component_configs.toolforge.base import ToolforgeComponent
 
+EXCLUDED_OBJECT_TYPES = {"secrets"}
+
 
 class Kubernetes(ToolforgeComponent):
     def apply(self, kubernetes_obj: dict[str, Any]) -> bool:
@@ -27,6 +29,28 @@ class Kubernetes(ToolforgeComponent):
         if ret.exited != 0:
             self.tool.log(f"kubectl delete failed: {ret.stdout} / {ret.stderr}")
         return ret.exited == 0
+
+    def can_delete(self, obj_type: str) -> bool:
+        return self.tool.ssh.kubectl("auth", "can-i", "delete", obj_type).stdout.strip() == "yes"
+
+    def list_object_types(self) -> list[str]:
+        resource_types = [
+            resource_type
+            for resource_type in self.tool.ssh.kubectl(
+                "api-resources", "--verbs=list,delete", "--namespaced", "-o", "name"
+            ).stdout.split()
+            if resource_type not in EXCLUDED_OBJECT_TYPES
+        ]
+
+        ret = self.tool.ssh.kubectl("get", ",".join(resource_types), "-o", "name", "--ignore-not-found")
+        return sorted({line.split("/", 1)[0] for line in ret.stdout.split()})
+
+    def purge(self) -> bool:
+        is_success = True
+        for obj_type in self.list_object_types():
+            if self.can_delete(obj_type):
+                is_success &= self.delete_all(obj_type)
+        return is_success
 
     def ensure(self, obj: NetworkPolicy) -> bool:
         if obj.delete:

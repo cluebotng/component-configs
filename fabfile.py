@@ -119,5 +119,4 @@ def purge_tool_account(_ctx):
         tool.jobs.flush()
         tool.builds.purge()
         tool.components.delete_all_deployments()
-        tool.kubernetes.delete_all("NetworkPolicy")
-        tool.kubernetes.delete_all("HttpRoute")
+        tool.kubernetes.purge()
