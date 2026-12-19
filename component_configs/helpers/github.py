@@ -46,7 +46,12 @@ def _dologmsg_task(
 
 
 def generate_workflow(tool_name: str) -> str:
-    deployment_jobs = ["update-network-policies", "update-component-config", "execute-deployment"]
+    deployment_jobs = [
+        "update-network-policies",
+        "update-component-config",
+        "execute-deployment",
+        "update-static-files",
+    ]
     workflow = {
         "name": tool_name,
         "on": {
@@ -65,6 +70,7 @@ def generate_workflow(tool_name: str) -> str:
             "update-network-policies": _fabric_task(tool_name, "update-network-policies", []),
             "update-component-config": _fabric_task(tool_name, "update-component-config", deployment_jobs[:1]),
             "execute-deployment": _fabric_task(tool_name, "execute-deployment", deployment_jobs[:2]),
+            "update-static-files": _fabric_task(tool_name, "update-static-files", deployment_jobs[:3]),
             "dologmsg-success": _dologmsg_task(tool_name, deployment_jobs, "completed"),
             "dologmsg-failure": _dologmsg_task(tool_name, deployment_jobs, "failed", "${{ failure() }}"),
         },
