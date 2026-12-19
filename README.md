@@ -6,9 +6,13 @@ Reference: [https://wikitech.wikimedia.org/wiki/Help:Toolforge/Deploy_your_tool]
 
 ## Deployments
 
-We use the logic contained within `fabfile.py`, the component config is updated via ssh, then the deployment is triggered via HTTP.
+We use the logic contained within `fabfile.py`, the component config is updated and the deployment is triggered via the Toolforge API.
 
-Additional objects, such as the `Ingress` and `NetworkPolicy` objects are handled via SSH.
+The API is accessed via an SSH tunnel to the internal API gateway, authenticating with the tool's Kubernetes client certificate (fetched via SSH and only held in memory).
+
+Additional objects, such as the `Ingress` and `NetworkPolicy` objects, along with static files are handled via SSH.
+
+The API client (`component_configs/toolforge/api_client`) is generated from the OpenAPI spec, run `fab update-api-client` to update it.
 
 Any changes to a tool's configuration is picked up via GitHub actions and deployed using secrets contained at the GitHub org level.
 

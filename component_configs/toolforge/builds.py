@@ -1,7 +1,14 @@
 import json
 import re
-from typing import Any
 
+from component_configs.toolforge.api import ApiError, unwrap
+from component_configs.toolforge.api_client.api.builds import builds_clean, builds_delete, builds_list, builds_logs
+from component_configs.toolforge.api_client.models import (
+    BuildsBuild,
+    BuildsCleanResponse,
+    BuildsDeleteResponse,
+    BuildsListResponse,
+)
 from component_configs.toolforge.base import ToolforgeComponent
 
 QUOTA_FAILURE_RE = re.compile(
@@ -16,26 +23,28 @@ QUOTA_FAILURE_RE = re.compile(
 
 
 class Builds(ToolforgeComponent):
-    def list(self) -> list[dict[str, Any]]:
-        ret = self.tool.toolforge("build", "list", format="json", hide="stdout")
-        return json.loads(ret.stdout).get("builds", [])
+    def list(self) -> list[BuildsBuild]:
+        return unwrap(builds_list.sync_detailed(self.tool.name, client=self.tool.api), BuildsListResponse).builds or []
 
     def logs(self, build_id: str) -> str:
-        return self.tool.toolforge("build", "logs", build_id, hide="both").stdout
+        response = self.tool.api.get_httpx_client().request(**builds_logs._get_kwargs(self.tool.name, build_id))
+        if response.status_code != 200:
+            raise ApiError(f"{response.status_code}: {response.text}")
+        return "\n".join(json.loads(line).get("line", "") for line in response.text.splitlines() if line)
 
     def failed_due_to_quota(self, build_id: str) -> bool:
         return QUOTA_FAILURE_RE.search(self.logs(build_id)) is not None
 
     def delete(self, build_id: str) -> None:
-        self.tool.toolforge("build", "delete", "-y", build_id, hide="stdout")
+        unwrap(builds_delete.sync_detailed(self.tool.name, build_id, client=self.tool.api), BuildsDeleteResponse)
 
     def clean_images(self) -> None:
-        self.tool.toolforge("build", "clean", "-y", hide="stdout")
+        unwrap(builds_clean.sync_detailed(self.tool.name, client=self.tool.api), BuildsCleanResponse)
 
     def purge(self) -> None:
         self.tool.log("Removing all builds")
         for build in self.list():
-            self.delete(build["build_id"])
+            self.delete(build.build_id)
 
         self.tool.log("Removing all images")
         self.clean_images()
