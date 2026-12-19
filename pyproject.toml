@@ -3,7 +3,6 @@ name = "cluebotng-component-configs"
 requires-python = ">=3.13"
 dependencies = [
     "fabric>=3.2.3",
-    "requests>=2.34.2",
     "httpx2>=2.18.1,<3",
     "attrs>=22.2.0",
     "PyYAML>=6.0.3",

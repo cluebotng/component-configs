@@ -4,6 +4,7 @@ from component_configs.helpers.github import write_workflow
 from component_configs.helpers.internal import check_task_result, get_selected_tools, get_static_files, get_target_tools
 from component_configs.helpers.kubernetes import get_network_policies
 from component_configs.helpers.openapi import generate_api_client
+from component_configs.toolforge.api_client.models import DeploymentState
 
 
 @task()
@@ -83,8 +84,8 @@ def fix_build_quota(_ctx):
     """Fix deployment quota issues for a tool account."""
     for tool in get_selected_tools():
         deployment = tool.components.get_latest_deployment()
-        if deployment["status"] != "failed":
-            tool.log(f"Latest deployment did not fail ({deployment['status']})")
+        if deployment.status != DeploymentState.FAILED:
+            tool.log(f"Latest deployment did not fail ({deployment.status})")
             continue
 
         if not tool.components.has_quota_failure(deployment):
@@ -104,10 +105,11 @@ def set_envvar(_ctx, name, value):
 
 
 @task()
-def rotate_deployment_token(_ctx):
-    """Rotate the deployment token."""
+def remove_deploy_token(_ctx):
+    """Remove the deployment token from the tool account."""
     for tool in get_selected_tools():
-        tool.components.refresh_deploy_token()
+        if tool.components.get_deploy_token():
+            tool.components.delete_deploy_token()
 
 
 @task()
@@ -119,10 +121,3 @@ def purge_tool_account(_ctx):
         tool.components.delete_all_deployments()
         tool.kubernetes.delete_all("NetworkPolicy")
         tool.kubernetes.delete_all("HttpRoute")
-
-
-@task()
-def clean_deploy(ctx):
-    """Purge and then deploy a tool account."""
-    purge_tool_account(ctx)
-    deploy(ctx)

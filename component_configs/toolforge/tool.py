@@ -1,10 +1,8 @@
 import io
-import shlex
-from typing import Literal
-
-from invoke import Result
 
 from component_configs.settings import EMIT_LOG_MESSAGES, TOOL_BASE_DIR
+from component_configs.toolforge.api import create_client
+from component_configs.toolforge.api_client import AuthenticatedClient
 from component_configs.toolforge.builds import Builds
 from component_configs.toolforge.components import Components
 from component_configs.toolforge.envvars import Envvars
@@ -26,13 +24,24 @@ class Tool:
         self.jobs = Jobs(self)
         self.kubernetes = Kubernetes(self)
 
+        self._client_cert: str | None = None
+        self._client_key: str | None = None
+        self._api: AuthenticatedClient | None = None
+
+    @property
+    def api(self) -> AuthenticatedClient:
+        if self._api is None:
+            self._client_cert = self.ssh.read_file(self.home / ".toolskube" / "client.crt")
+            self._client_key = self.ssh.read_file(self.home / ".toolskube" / "client.key")
+
+            if self._client_cert is None or self._client_key is None:
+                raise RuntimeError(f"Failed to load the client certificate for {self.name}")
+
+            self._api = create_client(self._client_cert, self._client_key)
+        return self._api
+
     def log(self, message: str) -> None:
         print(f"[{self.name}] {message}")
-
-    def toolforge(self, *args: str, format: Literal["json"] | None = None, **kwargs) -> Result:
-        if format == "json":
-            args = (*args, "--json")
-        return self.ssh.run(f"XDG_CONFIG_HOME={shlex.quote(str(self.home))} toolforge {shlex.join(args)}", **kwargs)
 
     def dologmsg(self, message: str) -> None:
         if EMIT_LOG_MESSAGES:
