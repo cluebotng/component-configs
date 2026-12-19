@@ -33,7 +33,7 @@ class Ssh:
     def write_file(self, path: PosixPath, content: str, mode: str) -> bool:
         quoted_path = shlex.quote(str(path))
         ret = self.bash(
-            f"install -D -m {shlex.quote(mode)} /dev/null {quoted_path} && cat > {quoted_path}",
+            f"install -D -m {shlex.quote(str(mode))} /dev/null {quoted_path} && cat > {quoted_path}",
             hide="both",
             warn=True,
             in_stream=io.StringIO(content),
