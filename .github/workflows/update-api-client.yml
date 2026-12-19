@@ -1,0 +1,56 @@
+name: Update API client
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch: { }
+concurrency:
+  group: update-api-client
+permissions:
+  contents: write
+jobs:
+  update-api-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: setup python
+        uses: infrabits/ci-setup-python@0e5179ada84a3ca313f5da73afcc6d5836dab809 # v1.9.0
+        with:
+          install_dependencies: true
+          install_test_dependencies: true
+          install_tox: false
+          install_poetry_groups: dev
+
+      - name: Update API client
+        run: poetry run fab update-api-client
+
+      - name: Commit changes
+        run: |
+          git add component_configs/toolforge/api_client
+          if git diff --cached --quiet;
+          then
+            echo "No changes to the API client"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Toolforge API client"
+
+          for attempt in {1..5};
+          do
+            if [ "${attempt}" -gt 1 ];
+            then
+              echo "Attempting to rebase (${attempt})"
+              git fetch origin main
+              git rebase origin/main
+              sleep $((attempt * 2))
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+          done
+
+          echo "Failed to push"
+          exit 1
