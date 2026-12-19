@@ -3,10 +3,10 @@ from requests.adapters import HTTPAdapter
 from requests.exceptions import HTTPError
 from urllib3.util import Retry
 
-API_BASE_URL = "https://api.svc.toolforge.org"
+from component_configs.settings import USER_AGENT
 
 session = requests.Session()
-session.headers.update({"User-Agent": "cluebotng/component-configs"})
+session.headers.update({"User-Agent": USER_AGENT})
 session.mount(
     "https://",
     HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[502, 503, 504])),
