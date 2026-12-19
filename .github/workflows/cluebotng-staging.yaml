@@ -1,47 +1,64 @@
-name: 'cluebotng-staging'
-on: { push: { branches: [ main ], paths: [ 'cluebotng-staging.yaml', 'config/general.yaml', 'config/network-policies/cluebotng-staging.yaml', ] }, workflow_dispatch: { } }
+name: cluebotng-staging
+'on':
+  push:
+    branches:
+    - main
+    paths:
+    - cluebotng-staging.yaml
+    - config/general.yaml
+    - config/network-policies/cluebotng-staging.yaml
+  workflow_dispatch: {}
 concurrency:
   group: cluebotng-staging
 jobs:
   update-network-policies:
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      tool: 'cluebotng-staging'
+      tool: cluebotng-staging
       task: update-network-policies
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
   update-component-config:
-    needs: [update-network-policies]
+    needs:
+    - update-network-policies
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      tool: 'cluebotng-staging'
+      tool: cluebotng-staging
       task: update-component-config
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
   execute-deployment:
-    needs: [update-network-policies, update-component-config]
+    needs:
+    - update-network-policies
+    - update-component-config
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      tool: 'cluebotng-staging'
+      tool: cluebotng-staging
       task: execute-deployment
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
   dologmsg-success:
-    needs: [update-network-policies, update-component-config, execute-deployment]
+    needs:
+    - update-network-policies
+    - update-component-config
+    - execute-deployment
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      tool: 'cluebotng-staging'
+      tool: cluebotng-staging
       task: dologmsg
-      argument: "--message='Deployment completed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'"
+      argument: '--message=''Deployment completed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'''
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
   dologmsg-failure:
-    needs: [update-network-policies, update-component-config, execute-deployment]
+    needs:
+    - update-network-policies
+    - update-component-config
+    - execute-deployment
     if: ${{ failure() }}
     uses: ./.github/workflows/execute-fabric.yml
     with:
-      tool: 'cluebotng-staging'
+      tool: cluebotng-staging
       task: dologmsg
-      argument: "--message='Deployment failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'"
+      argument: '--message=''Deployment failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (https://github.com/cluebotng/component-configs/commits/${{ github.sha || github.ref }})'''
     secrets:
       ssh_key: ${{ secrets.CI_SSH_KEY }}
