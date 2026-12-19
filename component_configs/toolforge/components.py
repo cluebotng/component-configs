@@ -3,8 +3,8 @@ import json
 import time
 from typing import Any
 
-from component_configs.settings import REPO_DIR, TARGET_TOOL
-from component_configs.toolforge.api import API_BASE_URL, raise_for_status_with_no_url, session
+from component_configs.settings import REPO_DIR, TARGET_TOOL, TOOLFORGE_PUBLIC_API_URL
+from component_configs.toolforge.api import raise_for_status_with_no_url, session
 from component_configs.toolforge.base import ToolforgeComponent
 
 IN_PROGRESS_STATES = ["pending", "running"]
@@ -13,7 +13,7 @@ IN_PROGRESS_STATES = ["pending", "running"]
 class Components(ToolforgeComponent):
     @property
     def api_url(self) -> str:
-        return f"{API_BASE_URL}/components/v1/tool/{self.tool.name}/deployment"
+        return f"{TOOLFORGE_PUBLIC_API_URL}/components/v1/tool/{self.tool.name}/deployment"
 
     def update_config(self) -> None:
         self.tool.log("Applying component config")

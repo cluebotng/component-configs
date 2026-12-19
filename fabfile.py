@@ -3,6 +3,7 @@ from fabric import task
 from component_configs.helpers.github import write_workflow
 from component_configs.helpers.internal import check_task_result, get_selected_tools, get_static_files, get_target_tools
 from component_configs.helpers.kubernetes import get_network_policies
+from component_configs.helpers.openapi import generate_api_client
 
 
 @task()
@@ -53,6 +54,12 @@ def create_workflows(_ctx):
     """Generate Github workflows for each tool."""
     for tool in get_selected_tools():
         write_workflow(tool)
+
+
+@task()
+def update_api_client(_ctx):
+    """Regenerate the Toolforge API client from the OpenAPI spec."""
+    generate_api_client()
 
 
 @task()

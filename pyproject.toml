@@ -4,12 +4,17 @@ requires-python = ">=3.13"
 dependencies = [
     "fabric>=3.2.3",
     "requests>=2.34.2",
+    "httpx2>=2.18.1,<3",
+    "attrs>=22.2.0",
     "PyYAML>=6.0.3",
     "jinja2 (>=3.1.6,<4.0.0)",
 ]
 
 [tool.poetry]
 package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+openapi-python-client = { version = ">=0.30.0", python = ">=3.13,<4.0" }
 
 [tool.poetry.group.test.dependencies]
 tox = ">=4.67.4"
@@ -19,9 +24,11 @@ ruff = ">=0.17.3"
 
 [tool.ruff]
 line-length = 120
+extend-exclude = ["component_configs/toolforge/api_client"]
 
 [tool.black]
 line-length = 120
+extend-exclude = "component_configs/toolforge/api_client"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
