@@ -3,7 +3,7 @@ import json
 import time
 from typing import Any
 
-from component_configs.settings import REPO_DIR, TARGET_USER
+from component_configs.settings import REPO_DIR, TARGET_TOOL
 from component_configs.toolforge.api import API_BASE_URL, raise_for_status_with_no_url, session
 from component_configs.toolforge.base import ToolforgeComponent
 
@@ -101,6 +101,6 @@ class Components(ToolforgeComponent):
             return True
 
         self.tool.log(f"Deployment {deploy_id} is not pending, running or successful: {status}")
-        if TARGET_USER:
+        if TARGET_TOOL:
             self.show_deployment(deploy_id)
         return False

@@ -15,7 +15,7 @@ def generate_workflow(tool_name: str) -> str:
             job += f"    if: {condition}\n"
         job += "    uses: ./.github/workflows/execute-fabric.yml\n"
         job += "    with:\n"
-        job += f"      user: '{tool_name}'\n"
+        job += f"      tool: '{tool_name}'\n"
         job += f"      task: {task}\n"
         if argument:
             job += f"      argument: {argument}\n"

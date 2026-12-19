@@ -2,7 +2,7 @@ name: Execute a fabric task
 on:
   workflow_call:
     inputs:
-      user:
+      tool:
         required: true
         type: string
       task:
@@ -55,5 +55,5 @@ jobs:
         run: poetry run fab "$TASK" ${{ inputs.argument }}
         env:
           SSH_AUTH_SOCK: /tmp/ssh-auth.sock
-          TARGET_USER: ${{ inputs.user }}
+          TARGET_TOOL: ${{ inputs.tool }}
           TASK: ${{ inputs.task }}

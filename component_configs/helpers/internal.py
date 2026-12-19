@@ -4,7 +4,7 @@ from typing import Any
 import yaml
 
 from component_configs.files import StaticFile
-from component_configs.settings import REPO_DIR, TARGET_USER
+from component_configs.settings import REPO_DIR, TARGET_TOOL
 from component_configs.toolforge import Tool
 
 
@@ -13,17 +13,17 @@ def get_target_tools() -> list[str]:
 
 
 def get_selected_tools(required_specific_tool: bool = False) -> list[Tool]:
-    if required_specific_tool and TARGET_USER not in get_target_tools():
-        print("TARGET_USER must be set to a known tool")
+    if required_specific_tool and TARGET_TOOL not in get_target_tools():
+        print("TARGET_TOOL must be set to a known tool")
         sys.exit(1)
 
-    return [Tool(tool_name) for tool_name in get_target_tools() if TARGET_USER is None or tool_name == TARGET_USER]
+    return [Tool(tool_name) for tool_name in get_target_tools() if TARGET_TOOL is None or tool_name == TARGET_TOOL]
 
 
 def check_task_result(tool: Tool, is_success: bool) -> None:
     if not is_success:
         tool.log("Deployment failed")
-        if TARGET_USER:
+        if TARGET_TOOL:
             sys.exit(1)
 
 
