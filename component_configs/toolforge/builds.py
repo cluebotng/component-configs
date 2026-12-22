@@ -1,7 +1,7 @@
 import json
 import re
 
-from component_configs.toolforge.api import ApiError, unwrap
+from component_configs.toolforge.api import ApiError, describe_response, unwrap
 from component_configs.toolforge.api_client.api.builds import builds_clean, builds_delete, builds_list, builds_logs
 from component_configs.toolforge.api_client.models import (
     BuildsBuild,
@@ -29,7 +29,7 @@ class Builds(ToolforgeComponent):
     def logs(self, build_id: str) -> str:
         response = self.tool.api.get_httpx_client().request(**builds_logs._get_kwargs(self.tool.name, build_id))
         if response.status_code != 200:
-            raise ApiError(f"{response.status_code}: {response.text}")
+            raise ApiError(describe_response(response))
         return "\n".join(json.loads(line).get("line", "") for line in response.text.splitlines() if line)
 
     def failed_due_to_quota(self, build_id: str) -> bool:

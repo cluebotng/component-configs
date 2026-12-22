@@ -19,10 +19,37 @@ class ApiError(Exception):
     pass
 
 
+def _format_details(status: str, headers: httpx2.Headers, body: bytes) -> str:
+    formatted_headers = "\n".join(f"  {name}: {value}" for name, value in headers.items())
+    return f"{status}\nHeaders:\n{formatted_headers}\nBody:\n{body.decode(errors='replace')}"
+
+
+def describe_response(response: httpx2.Response) -> str:
+    return _format_details(
+        f"{response.request.method} {response.request.url} -> {response.status_code} {response.reason_phrase}",
+        response.headers,
+        response.content,
+    )
+
+
 def unwrap[T](response: Response[Any], expected: type[T]) -> T:
     if not 200 <= response.status_code < 300 or not isinstance(response.parsed, expected):
-        raise ApiError(f"{response.status_code}: {response.content.decode(errors='replace')}")
+        raise ApiError(
+            _format_details(
+                f"Expected {expected.__name__}, got {type(response.parsed).__name__} "
+                f"({response.status_code} {response.status_code.phrase})",
+                response.headers,
+                response.content,
+            )
+        )
     return response.parsed
+
+
+def _raise_on_non_json_error(response: httpx2.Response) -> None:
+    # The generated client assumes error bodies are JSON, which fails confusingly on e.g. nginx error pages
+    if response.is_error and "json" not in response.headers.get("content-type", ""):
+        response.read()
+        raise ApiError(describe_response(response))
 
 
 @functools.cache
@@ -62,16 +89,20 @@ def create_client(cert: str, key: str) -> AuthenticatedClient:
     context.verify_mode = ssl.CERT_NONE
     _load_cert_chain(context, cert, key)
 
-    return AuthenticatedClient(
-        base_url=_open_tunnel() if TOOLFORGE_API_SSH_TUNNEL else TOOLFORGE_API_URL,
-        token="",
-        prefix="",
-        headers={
-            "Host": urlsplit(TOOLFORGE_API_URL).netloc,
-            "User-Agent": USER_AGENT,
-        },
-        timeout=httpx2.Timeout(60),
-        verify_ssl=context,
-        httpx_args={"transport": httpx2.HTTPTransport(verify=context, retries=5)},
-        raise_on_unexpected_status=False,
+    base_url = _open_tunnel() if TOOLFORGE_API_SSH_TUNNEL else TOOLFORGE_API_URL
+    client = AuthenticatedClient(base_url=base_url, token="", raise_on_unexpected_status=False)
+    # Supply our own httpx client, as the generated one always sends an Authorization header,
+    # which the API rejects when combined with a client certificate
+    return client.set_httpx_client(
+        httpx2.Client(
+            base_url=base_url,
+            headers={
+                "Host": urlsplit(TOOLFORGE_API_URL).netloc,
+                "User-Agent": USER_AGENT,
+            },
+            timeout=httpx2.Timeout(60),
+            verify=context,
+            transport=httpx2.HTTPTransport(verify=context, retries=5),
+            event_hooks={"response": [_raise_on_non_json_error]},
+        )
     )
