@@ -23,6 +23,20 @@ def _clean_data_types(node: Any) -> Any:
     for key in ("anyOf", "oneOf"):
         if {"type": "string"} in node.get(key, []):
             node[key] = [option for option in node[key] if not ("const" in option and option.get("type") == "string")]
+
+    # The generator ignores a nullable type alongside oneOf/anyOf, so make null an explicit option
+    if isinstance(node.get("type"), list) and "null" in node["type"]:
+        for key in ("anyOf", "oneOf"):
+            if key in node:
+                node[key] = [*node[key], {"type": "null"}]
+                node["type"] = [data_type for data_type in node["type"] if data_type != "null"]
+                if node["type"] in (["object"], []):
+                    del node["type"]
+                break
+
+    # The generator drops schemas with untyped arrays, but still references them from other models
+    if node.get("type") == "array" and "items" not in node and "prefixItems" not in node:
+        node["items"] = {}
     return node
 
 

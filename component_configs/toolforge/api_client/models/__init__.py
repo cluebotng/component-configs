@@ -62,6 +62,7 @@ from .job_created import JobCreated
 from .job_deleted import JobDeleted
 from .job_restarted import JobRestarted
 from .job_updated import JobUpdated
+from .jobs_common_job_status import JobsCommonJobStatus
 from .jobs_common_options import JobsCommonOptions
 from .jobs_defined_common_options import JobsDefinedCommonOptions
 from .jobs_defined_continuous_job import JobsDefinedContinuousJob
@@ -102,6 +103,7 @@ from .jobs_quota_categories_item_items_item import JobsQuotaCategoriesItemItemsI
 from .jobs_quota_response import JobsQuotaResponse
 from .jobs_response_messages import JobsResponseMessages
 from .jobs_restart_response import JobsRestartResponse
+from .jobs_scheduled_job_status import JobsScheduledJobStatus
 from .jobs_script_health_check import JobsScriptHealthCheck
 from .jobs_status_short import JobsStatusShort
 from .jobs_storage_options import JobsStorageOptions
@@ -115,6 +117,7 @@ from .logs_get_tool_logs_line_order_and_anchoring import LogsGetToolLogsLineOrde
 from .mount import Mount
 from .next_page_ref import NextPageRef
 from .port_protocol import PortProtocol
+from .prebuilt_build_info import PrebuiltBuildInfo
 from .response_messages import ResponseMessages
 from .run_log import RunLog
 from .scheduled_component_info import ScheduledComponentInfo
@@ -195,6 +198,7 @@ __all__ = (
     "JobDeleted",
     "JobRestarted",
     "JobUpdated",
+    "JobsCommonJobStatus",
     "JobsCommonOptions",
     "JobsDefinedCommonOptions",
     "JobsDefinedContinuousJob",
@@ -235,6 +239,7 @@ __all__ = (
     "JobsQuotaResponse",
     "JobsResponseMessages",
     "JobsRestartResponse",
+    "JobsScheduledJobStatus",
     "JobsScriptHealthCheck",
     "JobsStatusShort",
     "JobsStorageOptions",
@@ -248,6 +253,7 @@ __all__ = (
     "Mount",
     "NextPageRef",
     "PortProtocol",
+    "PrebuiltBuildInfo",
     "ResponseMessages",
     "RunLog",
     "ScheduledComponentInfo",

@@ -49,7 +49,8 @@ class JobsNewContinuousJob:
             specifying the path.
             Only the root path '/' is supported for now
              Example: /.
-        health_check (JobsHttpHealthCheck | JobsScriptHealthCheck | Unset): Health check configuration for the job
+        health_check (JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset): Health check configuration for the
+            job
     """
 
     name: str
@@ -68,10 +69,11 @@ class JobsNewContinuousJob:
     port: int | None | Unset = UNSET
     port_protocol: JobsNewContinuousJobPortProtocol | Unset = JobsNewContinuousJobPortProtocol.TCP
     publish: str | Unset = UNSET
-    health_check: JobsHttpHealthCheck | JobsScriptHealthCheck | Unset = UNSET
+    health_check: JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.jobs_http_health_check import JobsHttpHealthCheck
         from ..models.jobs_script_health_check import JobsScriptHealthCheck
 
         name = self.name
@@ -138,13 +140,13 @@ class JobsNewContinuousJob:
 
         publish = self.publish
 
-        health_check: dict[str, Any] | Unset
+        health_check: dict[str, Any] | None | Unset
         if isinstance(self.health_check, Unset):
             health_check = UNSET
-        elif isinstance(self.health_check, JobsScriptHealthCheck):
+        elif isinstance(self.health_check, JobsScriptHealthCheck) or isinstance(self.health_check, JobsHttpHealthCheck):
             health_check = self.health_check.to_dict()
         else:
-            health_check = self.health_check.to_dict()
+            health_check = self.health_check
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -286,7 +288,9 @@ class JobsNewContinuousJob:
 
         publish = d.pop("publish", UNSET)
 
-        def _parse_health_check(data: object) -> JobsHttpHealthCheck | JobsScriptHealthCheck | Unset:
+        def _parse_health_check(data: object) -> JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset:
+            if data is None:
+                return data
             if isinstance(data, Unset):
                 return data
             try:
@@ -297,11 +301,15 @@ class JobsNewContinuousJob:
                 return health_check_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            health_check_type_1 = JobsHttpHealthCheck.from_dict(data)
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                health_check_type_1 = JobsHttpHealthCheck.from_dict(data)
 
-            return health_check_type_1
+                return health_check_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset, data)
 
         health_check = _parse_health_check(d.pop("health_check", UNSET))
 

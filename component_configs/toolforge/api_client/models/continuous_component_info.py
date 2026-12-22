@@ -9,6 +9,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.continuous_run_info import ContinuousRunInfo
+    from ..models.prebuilt_build_info import PrebuiltBuildInfo
     from ..models.source_build_info import SourceBuildInfo
     from ..models.source_build_reference import SourceBuildReference
 
@@ -20,20 +21,21 @@ T = TypeVar("T", bound="ContinuousComponentInfo")
 class ContinuousComponentInfo:
     """
     Attributes:
-        build (SourceBuildInfo | SourceBuildReference):
+        build (PrebuiltBuildInfo | SourceBuildInfo | SourceBuildReference):
         run (ContinuousRunInfo):
         component_type (Literal['continuous'] | Unset):  Default: 'continuous'.
     """
 
-    build: SourceBuildInfo | SourceBuildReference
+    build: PrebuiltBuildInfo | SourceBuildInfo | SourceBuildReference
     run: ContinuousRunInfo
     component_type: Literal["continuous"] | Unset = "continuous"
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.source_build_info import SourceBuildInfo
+        from ..models.source_build_reference import SourceBuildReference
 
         build: dict[str, Any]
-        if isinstance(self.build, SourceBuildInfo):
+        if isinstance(self.build, SourceBuildInfo) or isinstance(self.build, SourceBuildReference):
             build = self.build.to_dict()
         else:
             build = self.build.to_dict()
@@ -58,12 +60,13 @@ class ContinuousComponentInfo:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.continuous_run_info import ContinuousRunInfo
+        from ..models.prebuilt_build_info import PrebuiltBuildInfo
         from ..models.source_build_info import SourceBuildInfo
         from ..models.source_build_reference import SourceBuildReference
 
         d = dict(src_dict)
 
-        def _parse_build(data: object) -> SourceBuildInfo | SourceBuildReference:
+        def _parse_build(data: object) -> PrebuiltBuildInfo | SourceBuildInfo | SourceBuildReference:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
@@ -72,11 +75,19 @@ class ContinuousComponentInfo:
                 return build_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                build_type_1 = SourceBuildReference.from_dict(data)
+
+                return build_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            build_type_1 = SourceBuildReference.from_dict(data)
+            build_type_2 = PrebuiltBuildInfo.from_dict(data)
 
-            return build_type_1
+            return build_type_2
 
         build = _parse_build(d.pop("build"))
 

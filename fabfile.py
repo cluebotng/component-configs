@@ -98,6 +98,14 @@ def fix_build_quota(_ctx):
 
 
 @task()
+def restart_jobs(_ctx):
+    """Restart all jobs associated with a tool."""
+    for tool in get_selected_tools():
+        for job in tool.jobs.get_continuous_jobs():
+            tool.jobs.restart_job(job)
+
+
+@task()
 def set_envvar(_ctx, name, value):
     """Set an environment variable in the tool account."""
     for tool in get_selected_tools():

@@ -37,7 +37,8 @@ class JobsNewWebserviceJob:
         port (int | Unset): Port to expose for the job. Defaults to the image's webservice default port (8000 if the
             image defines none). Default: 8000. Example: 8000.
         replicas (int | None | Unset): Number of replicas to be used for the job Example: 1.
-        health_check (JobsHttpHealthCheck | JobsScriptHealthCheck | Unset): Health check configuration for the job
+        health_check (JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset): Health check configuration for the
+            job
     """
 
     imagename: str
@@ -50,10 +51,11 @@ class JobsNewWebserviceJob:
     cmd: str | Unset = ""
     port: int | Unset = 8000
     replicas: int | None | Unset = UNSET
-    health_check: JobsHttpHealthCheck | JobsScriptHealthCheck | Unset = UNSET
+    health_check: JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.jobs_http_health_check import JobsHttpHealthCheck
         from ..models.jobs_script_health_check import JobsScriptHealthCheck
 
         name = self.name
@@ -92,13 +94,13 @@ class JobsNewWebserviceJob:
         else:
             replicas = self.replicas
 
-        health_check: dict[str, Any] | Unset
+        health_check: dict[str, Any] | None | Unset
         if isinstance(self.health_check, Unset):
             health_check = UNSET
-        elif isinstance(self.health_check, JobsScriptHealthCheck):
+        elif isinstance(self.health_check, JobsScriptHealthCheck) or isinstance(self.health_check, JobsHttpHealthCheck):
             health_check = self.health_check.to_dict()
         else:
-            health_check = self.health_check.to_dict()
+            health_check = self.health_check
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -185,7 +187,9 @@ class JobsNewWebserviceJob:
 
         replicas = _parse_replicas(d.pop("replicas", UNSET))
 
-        def _parse_health_check(data: object) -> JobsHttpHealthCheck | JobsScriptHealthCheck | Unset:
+        def _parse_health_check(data: object) -> JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset:
+            if data is None:
+                return data
             if isinstance(data, Unset):
                 return data
             try:
@@ -196,11 +200,15 @@ class JobsNewWebserviceJob:
                 return health_check_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            if not isinstance(data, dict):
-                raise TypeError()
-            health_check_type_1 = JobsHttpHealthCheck.from_dict(data)
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                health_check_type_1 = JobsHttpHealthCheck.from_dict(data)
 
-            return health_check_type_1
+                return health_check_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(JobsHttpHealthCheck | JobsScriptHealthCheck | None | Unset, data)
 
         health_check = _parse_health_check(d.pop("health_check", UNSET))
 
